@@ -80,6 +80,7 @@ r.json();
  }catch(e){
   const a=localScores();el.innerHTML='<h2>🏆 TOP 10 • ЛОКАЛЬНО</h2>'+(a.length?a.map((x,i)=>'<div class="leader-row"><div class="leader-rank">'+(['🥇','🥈','🥉'][i]||('#'+(i+1)))+'</div><div><div class="leader-name">'+escapeHTML(x.n||'Гонщик')+'</div><div class="leader-meta">'+escapeHTML(x.c||'')+'</div></div><div class="leader-score">'+Number(x.s||0).toLocaleString('ru-RU')+'</div></div>').join(''):'<p class="leader-note">Локальных рекордов пока нет</p>')+'<p class="leader-note">Онлайн-таблица недоступна: '+escapeHTML(e.message)+'</p>';
  }
+}
 function updateLocal(){let a=localScores();a.push({s:score,n:nickname,c:cars[selected][0]});a.sort((x,y)=>y.s-x.s);localStorage.setItem('ftth_top',JSON.stringify(a.slice(0,10)));localStorage.setItem('ftth_best',String(Math.max(best(),score)))}
 function drawCars(){$('cars').innerHTML=cars.map((c,i)=>'<button class="car '+(i===selected?'selected':'')+'" data-i="'+i+'"><div style="font-size:25px">'+c[2]+'</div>'+c[0]+'<div class="small">'+c[1]+'</div></button>').join('');document.querySelectorAll('.car').forEach(b=>b.onclick=()=>{selected=+b.dataset.i;drawCars()})}
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
