@@ -21,7 +21,16 @@ h1{font-size:clamp(24px,5vw,44px);line-height:1.05;margin:5px 0 10px;color:var(-
 .cars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.car{border:2px solid #7897c4;background:#142946;color:white;padding:10px 4px;font-weight:800;min-height:65px}.car.selected{border-color:var(--gold);background:#3b4160}
 button.action{border:3px solid #ffe18a;background:#e6a92d;color:#17121a;font-weight:1000;font-size:18px;padding:12px 22px;margin:5px}
 .small{font-size:12px;color:#b8c9e4}.hidden{display:none!important}ol{display:inline-block;text-align:left;margin:4px auto}
-@media(max-aspect-ratio:1/1){canvas{width:100vw;height:56.25vw;min-height:100vh;object-fit:cover}#speed{right:19%;top:9%}#record{top:8%}#lives{left:43%;top:2%}}
+#toplist{margin:18px auto 4px;max-width:560px;text-align:left;background:#0b1729;border:2px solid #6888b8;padding:12px;box-shadow:4px 4px #060b13}
+#toplist h2{text-align:center;font-size:clamp(17px,3vw,23px);letter-spacing:1px;margin:4px 0 12px}
+.leader-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 7px;margin:5px 0;background:#172b48;border:1px solid #344f76;font-size:13px}
+.leader-row.me{border:2px solid #ffd34e;background:#3a3550}
+.leader-rank{font-size:19px;text-align:center;font-weight:1000;color:#dce8ff}
+.leader-name{font-weight:900;overflow-wrap:anywhere}.leader-meta{font-size:10px;color:#b9cce8;margin-top:2px}
+.leader-score{font-weight:1000;color:#ffe17a;white-space:nowrap;font-variant-numeric:tabular-nums}
+.leader-self{margin-top:12px;padding:10px;border:1px dashed #ffd34e;background:#282c40;text-align:center;font-size:12px}
+.leader-self strong{color:#ffe17a}
+.leader-note{text-align:center;font-size:11px;color:#9eb5d8;margin-top:9px}@media(max-aspect-ratio:1/1){canvas{width:100vw;height:56.25vw;min-height:100vh;object-fit:cover}#speed{right:19%;top:9%}#record{top:8%}#lives{left:43%;top:2%}}
 </style>
 </head>
 <body><div id="wrap">
@@ -56,12 +65,21 @@ async function cloudTop(){
 async function submitScore(){
  const r=await fetch(SUPABASE_URL+'/rest/v1/leaderboard',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({nickname,score:Math.floor(score),vehicle:cars[selected][0]})});
  if(!r.ok)throw Error('Ошибка отправки: '+r.status+' '+await r.text());
+r.json();
 }
-async function renderTop(){
- const el=$('toplist');if(!el)return;el.innerHTML='<h2>ОБЩИЙ ТОП 10</h2><p class="small">Загружаем рекорды...</p>';
- try{const a=await cloudTop();if(!$('toplist'))return;el.innerHTML='<h2>ОБЩИЙ ТОП 10</h2>'+(a.length?'<ol>'+a.map(x=>'<li>'+escapeHTML(x.nickname||'Гонщик')+' — '+Number(x.score||0)+' очков ('+escapeHTML(x.vehicle||'Транспорт')+')</li>').join('')+'</ol>':'<p class="small">Пока рекордов нет — стань первым!</p>')+'<p class="small">Общая онлайн-таблица</p>'}
- catch(e){const a=localScores();el.innerHTML='<h2>ТОП 10 (ЛОКАЛЬНЫЙ)</h2>'+(a.length?'<ol>'+a.map(x=>'<li>'+escapeHTML(x.n||'Гонщик')+' — '+x.s+' очков ('+escapeHTML(x.c||'')+')</li>').join('')+'</ol>':'<p class="small">Локальных рекордов пока нет</p>')+'<p class="small">Онлайн-таблица недоступна: '+escapeHTML(e.message)+'</p>'}
-}
+ async function renderTop(){
+ const el=$('toplist');if(!el)return;
+ el.innerHTML='<h2>🏆 ОБЩИЙ РЕЙТИНГ • TOP 10</h2><p class="leader-note">Загружаем гонщиков...</p>';
+ try{
+  const a=await cloudTop();if(!$('toplist'))return;
+  const medals=['🥇','🥈','🥉'];
+  const rows=a.map((x,i)=>'<div class="leader-row '+(String(x.nickname).toLowerCase()===nickname.toLowerCase()?'me':'')+'"><div class="leader-rank">'+(medals[i]||('#'+(i+1)))+'</div><div><div class="leader-name">'+escapeHTML(x.nickname||'Гонщик')+(String(x.nickname).toLowerCase()===nickname.toLowerCase()?' <span style="color:#ffe17a">• ЭТО ТЫ</span>':'')+'</div><div class="leader-meta">'+escapeHTML(x.vehicle||'Транспорт')+'</div></div><div class="leader-score">'+Number(x.score||0).toLocaleString('ru-RU')+'</div></div>').join('');
+  const mine=a.filter(x=>String(x.nickname).toLowerCase()===nickname.toLowerCase()).sort((x,y)=>Number(y.score)-Number(x.score))[0];
+  const self='<div class="leader-self">ТВОЙ ЛИЧНЫЙ РЕКОРД НА ЭТОМ УСТРОЙСТВЕ<br><strong>'+best().toLocaleString('ru-RU')+' очков</strong>'+(mine?'<br>Лучший результат в общем TOP 10: '+Number(mine.score).toLocaleString('ru-RU'):'<br>Продолжай гонку — попадёшь в общий TOP 10!')+'</div>';
+  el.innerHTML='<h2>🏆 ОБЩИЙ РЕЙТИНГ • TOP 10</h2>'+(rows||'<p class="leader-note">Пока рекордов нет — стань первым!</p>')+self+'<p class="leader-note">🥇 1 место · 🥈 2 место · 🥉 3 место<br>Результаты всех игроков онлайн</p>';
+ }catch(e){
+  const a=localScores();el.innerHTML='<h2>🏆 TOP 10 • ЛОКАЛЬНО</h2>'+(a.length?a.map((x,i)=>'<div class="leader-row"><div class="leader-rank">'+(['🥇','🥈','🥉'][i]||('#'+(i+1)))+'</div><div><div class="leader-name">'+escapeHTML(x.n||'Гонщик')+'</div><div class="leader-meta">'+escapeHTML(x.c||'')+'</div></div><div class="leader-score">'+Number(x.s||0).toLocaleString('ru-RU')+'</div></div>').join(''):'<p class="leader-note">Локальных рекордов пока нет</p>')+'<p class="leader-note">Онлайн-таблица недоступна: '+escapeHTML(e.message)+'</p>';
+ }
 function updateLocal(){let a=localScores();a.push({s:score,n:nickname,c:cars[selected][0]});a.sort((x,y)=>y.s-x.s);localStorage.setItem('ftth_top',JSON.stringify(a.slice(0,10)));localStorage.setItem('ftth_best',String(Math.max(best(),score)))}
 function drawCars(){$('cars').innerHTML=cars.map((c,i)=>'<button class="car '+(i===selected?'selected':'')+'" data-i="'+i+'"><div style="font-size:25px">'+c[2]+'</div>'+c[0]+'<div class="small">'+c[1]+'</div></button>').join('');document.querySelectorAll('.car').forEach(b=>b.onclick=()=>{selected=+b.dataset.i;drawCars()})}
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
